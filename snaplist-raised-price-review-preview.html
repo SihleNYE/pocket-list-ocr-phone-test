@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SnapList | OCR Review Preview (Not Live)</title>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,sans-serif;margin:0;background:#f6f3ef;color:#1a1a1a}header{background:#111;color:#fff;padding:18px 16px}header h1{margin:0;font-size:22px}header p{margin:6px 0 0;opacity:.8}main{max-width:720px;margin:0 auto;padding:16px}.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)}label.drop{display:block;border:2px dashed #888;border-radius:12px;padding:24px 16px;text-align:center;cursor:pointer;min-height:88px}input[type=file]{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}#preview{width:100%;max-height:55vh;object-fit:contain;border-radius:10px;display:none;margin-top:12px;background:#eee}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}input,button{padding:12px;border-radius:10px;border:1px solid #ccc;font:inherit;font-size:16px}input{flex:1;min-width:140px}button{background:#111;color:#fff;border:0;cursor:pointer;min-height:46px}button.secondary{background:#eee;color:#111}button:disabled{opacity:.5;cursor:not-allowed}button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid #1769aa;outline-offset:2px}.small{font-size:13px;opacity:.78}#status{margin-top:10px;font-size:14px;white-space:pre-wrap;min-height:1.4em}.crop-panel{margin-top:14px;padding:14px;border:1px solid #ddd;border-radius:12px;background:#fafafa}.crop-panel[hidden]{display:none}.crop-stage{position:relative;width:100%;height:auto;margin:12px auto 0;touch-action:none;user-select:none;-webkit-user-select:none}.crop-stage canvas{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;max-height:none;border-radius:8px;background:#eee}.crop-box{position:absolute;left:0;top:0;width:100%;height:100%;border:2px solid #fff;box-shadow:0 0 0 999px rgba(0,0,0,.48);cursor:move;touch-action:none}.crop-handle{position:absolute;width:34px;height:34px;min-height:34px;padding:0;border:3px solid #111;border-radius:50%;background:#fff;transform:translate(-50%,-50%);touch-action:none;z-index:1}.crop-handle:focus-visible{outline:3px solid #1769aa;outline-offset:2px}.crop-handle[data-handle="n"],.crop-handle[data-handle="s"]{width:42px;height:28px;border-radius:8px}.crop-handle[data-handle="e"],.crop-handle[data-handle="w"]{width:28px;height:42px;border-radius:8px}.crop-controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.crop-controls label{font-size:14px;display:flex;align-items:center;gap:8px}.crop-controls input{min-width:0;width:100%;padding:4px;accent-color:#111}.hint{margin:8px 0 0}.crop-actions button{flex:1}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px;border-bottom:1px solid #eee}#list button{min-width:44px}
+@media(max-width:420px){main{padding:12px}.card{padding:13px}.crop-controls{grid-template-columns:1fr}.row>button{flex:1}}
+
+.scan-review textarea{width:100%;min-height:112px;padding:12px;border:1px solid #ccc;border-radius:10px;font:inherit;resize:vertical}.scan-review .small{line-height:1.5}.review-entry{border:1px solid #ddd;border-radius:10px;padding:12px;margin-top:10px}.review-entry.uncertain{border-color:#d97706;background:#fffbeb}.review-entry label{display:block;font-size:14px;font-weight:650;margin:8px 0 4px}.review-entry input{width:100%;min-width:0}.review-error{color:#92400e;font-size:13px;margin:8px 0}.review-actions button{flex:1}.review-note{padding:10px;border-radius:8px;background:#f2f5f3}.storage-warning{padding:10px;margin:10px 0;border-radius:8px;background:#fff4d6;color:#664b00}.price-magnifier{margin:12px 0;padding:10px;border-radius:10px;background:#f7f7f7;border:1px solid #ddd}.price-magnifier p{margin:4px 0 8px}.magnifier-window{height:min(44vh,280px);min-height:150px;overflow:hidden;border:2px solid #555;border-radius:8px;background:#e8e8e8;display:flex;align-items:center;justify-content:center}.magnifier-window img{display:block;width:100%;height:100%;object-fit:contain;transform-origin:50% 50%;user-select:none;-webkit-user-drag:none}.magnifier-controls{display:grid;grid-template-columns:1fr;gap:4px;margin-top:8px}.magnifier-controls label{display:grid;grid-template-columns:88px 1fr;align-items:center;gap:8px;font-size:13px}.magnifier-controls input[type=range]{min-width:0;width:100%;padding:0;min-height:34px}.magnifier-help{font-size:12px;color:#444}.uncertain .magnifier-window{border-color:#b45309}@media(max-width:420px){.magnifier-controls label{grid-template-columns:76px 1fr}}
+</style>
+</head>
+<body>
+<header><h1>SnapList — OCR Review Preview</h1><p>Separate phone test. Lists are temporary and disappear when the page reloads. Your live Zarbac list is not used.</p></header>
+<main>
+<div class="card">
+<label class="drop" for="picker">📷 Tap to pick an image<br><span class="small">JPG / PNG from gallery or camera</span></label>
+<input type="file" id="picker" accept="image/*" aria-label="Choose a product photo">
+<div id="cropPanel" class="crop-panel" hidden>
+<strong>Adjust the crop</strong>
+<p class="small hint">Drag the picture area to move the crop, or drag a round handle to resize it. You can also use the sliders below. The whole photo is selected to start.</p>
+<div id="cropStage" class="crop-stage">
+<canvas id="sourceCanvas" aria-hidden="true"></canvas>
+<div id="cropBox" class="crop-box" role="group" aria-label="Crop selection">
+<button class="crop-handle" type="button" data-handle="nw" aria-label="Crop top left corner" style="left:0%;top:0%"></button>
+<button class="crop-handle" type="button" data-handle="n" aria-label="Crop top edge" style="left:50%;top:0%"></button>
+<button class="crop-handle" type="button" data-handle="ne" aria-label="Crop top right corner" style="left:100%;top:0%"></button>
+<button class="crop-handle" type="button" data-handle="e" aria-label="Crop right edge" style="left:100%;top:50%"></button>
+<button class="crop-handle" type="button" data-handle="se" aria-label="Crop bottom right corner" style="left:100%;top:100%"></button>
+<button class="crop-handle" type="button" data-handle="s" aria-label="Crop bottom edge" style="left:50%;top:100%"></button>
+<button class="crop-handle" type="button" data-handle="sw" aria-label="Crop bottom left corner" style="left:0%;top:100%"></button>
+<button class="crop-handle" type="button" data-handle="w" aria-label="Crop left edge" style="left:0%;top:50%"></button>
+</div></div>
+<div class="crop-controls" aria-label="Crop position and size">
+<label>Left <input id="cropX" type="range" min="0" max="100" value="0" aria-label="Crop left edge"></label>
+<label>Top <input id="cropY" type="range" min="0" max="100" value="0" aria-label="Crop top edge"></label>
+<label>Width <input id="cropW" type="range" min="5" max="100" value="100" aria-label="Crop width"></label>
+<label>Height <input id="cropH" type="range" min="5" max="100" value="100" aria-label="Crop height"></label>
+</div>
+<div class="row crop-actions"><button id="resetCropBtn" type="button" class="secondary">Reset to full photo</button><button id="applyCropBtn" type="button">Apply crop</button><button id="cancelCropBtn" type="button" class="secondary">Cancel</button></div>
+</div>
+<img id="preview" alt="Selected photo, or the cropped area that will be scanned">
+<div class="row"><button id="cropBtn" type="button" class="secondary" disabled>Crop photo</button><button id="scanBtn" type="button" disabled>Scan Photo Text</button><button id="clearBtn" type="button" class="secondary">Clear Image</button></div>
+<div id="status" role="status" aria-live="polite">No image yet.</div>
+</div>
+
+<div class="card scan-review" id="scanReviewCard">
+<h3 style="margin:0 0 10px">Check scanned text</h3>
+<p class="small review-note">OCR runs in the browser and needs an internet connection to load its library and English language data. Scan text is temporary and is cleared with the image. Check every result: unclear prices stay blank, and nothing is added automatically.</p>
+<label class="small" for="ocrText">Scanned text (you can edit it)</label>
+<textarea id="ocrText" aria-label="Scanned text, editable" placeholder="Scan a photo to place recognized text here, or type/paste product text."></textarea>
+<div class="row"><button id="parseBtn" type="button">Review text for items</button><button id="clearOcrBtn" type="button" class="secondary">Clear scan text</button></div>
+<div id="parseStatus" class="small" role="status" aria-live="polite" style="margin-top:10px;min-height:1.3em"></div>
+<div id="unparsed" class="small" role="status" aria-live="polite" style="margin-top:8px"></div>
+<div id="review" aria-label="Items extracted for review"></div>
+</div>
+<div class="card">
+<h3 style="margin:0 0 10px">Extracted Item</h3>
+<div class="row"><input id="name" aria-label="Item name" placeholder="Name - e.g. Chicken Breast"><input id="price" aria-label="Item price" placeholder="Price - e.g. R89.99" inputmode="decimal"></div>
+<div class="row"><button id="addBtn">Add to List</button><button id="copyBtn" class="secondary">Copy List</button></div>
+<p class="small">Review and edit a parsed result before adding it, or enter an item here. A valid price is required; unclear OCR prices are never changed to R0.00.</p>
+</div>
+<div class="card">
+<h3 style="margin:0 0 10px">Shopping List</h3>
+<table id="listTable"><thead><tr><th>Item</th><th>Price</th><th></th></tr></thead><tbody id="list"></tbody></table>
+<p id="total" style="font-weight:700">Total: R0.00</p><div id="storageNotice" class="storage-warning" role="status" aria-live="polite" hidden></div><button id="resolveStorageBtn" type="button" class="secondary" hidden>Replace unreadable saved list with an empty list</button>
+</div>
+</main>
+<script>
+'use strict';
+// Isolated temporary storage for this preview; no persistent saved lists.
+const previewValues = new Map();
+const previewStore = {getItem:k=>previewValues.has(k)?previewValues.get(k):null, setItem:(k,v)=>previewValues.set(k,String(v))};
+const BAD=["search","find a product","shop on sixty60","buy now","shoprite","search products and brands","categories","related products"];
+const OCR_UI_NOISE=/^(?:shoprite|search products and brands|search products|categories|related products|related product|search|find a product|buy now|shop on sixty60)$/i;
+const isBad=s=>{const n=s.toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();return BAD.some(t=>n===t)};
+/* PARSER_START */
+const MAX_PRICE=1000000,MAX_TOTAL=1000000000;
+const MONEY_BODY="(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d{2})?";
+const RECEIPT_HEADER=/^(?:receipt(?:\s*(?:no\.?|number|#)\s*:?\s*\S.*)?|tax invoice|invoice|cash receipt|cash sale|pos invoice|shoprite|checkers|pick\s*n\s*pay|spar|woolworths|makro|food lover'?s market|item description(?:\s+qty)?(?:\s+price)?|description(?:\s+qty)?(?:\s+price)?|product description(?:\s+qty)?(?:\s+price)?|qty\s+price|date\s*:?\s*\S.*|time\s*:?\s*\S.*|cashier\s*:?\s*\S.*|till\s*:?\s*\S.*|invoice\s*(?:no\.?|number|#)\s*:?\s*\S.*|vat\s*(?:no\.?|number)\s*:?\s*\S.*|(?:sub)?total\s*:?\s*(?:R\s*)?\d[\d,.]*|amount due\s*:?\s*(?:R\s*)?\d[\d,.]*|change\s*:?\s*(?:R\s*)?\d[\d,.]*)$/i;
+const cleanName=parts=>parts.map(s=>s.trim()).filter(s=>s&&!isBad(s)).join(" ").replace(/\s+/g," ").trim();
+function parseText(txt){
+  const lines=String(txt).split(/\r?\n/),entries=[],unparsed=[],headers=[];let nameLines=[];
+  const flushUnparsed=()=>{nameLines.forEach(s=>unparsed.push(s));nameLines=[];};
+  const addPrice=(prefix,rawPrice,lineIndex)=>{const name=cleanName(nameLines.concat(prefix?[prefix]:[]));nameLines=[];const n=Number(rawPrice);let error="";if(!name)error="No product name was found for this price.";else if(!Number.isFinite(n)||n<0||n>MAX_PRICE)error="Price is outside the supported range (maximum R1,000,000.00). Check this line.";entries.push({name,price:Number.isFinite(n)&&n<=MAX_PRICE?n.toFixed(2):"",error,lineIndex});};
+  for(let i=0;i<lines.length;i++){
+    const line=lines[i].trim();if(!line)continue;
+    if(OCR_UI_NOISE.test(line)){headers.push(line);continue;}
+    if(RECEIPT_HEADER.test(line)){flushUnparsed();headers.push(line);continue;}
+    if(isBad(line)){flushUnparsed();headers.push(line);continue;}
+    let m=line.match(/^(.*?)\s+R\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{2})?)$/i),prefix="",raw="",currency=false;
+    if(m){prefix=m[1].trim();raw=m[2];currency=true;}
+    else if((m=line.match(/^R\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{2})?)$/i))){raw=m[1];currency=true;}
+    else if((m=line.match(/^(.*?)\s+((?:\d{1,3}(?:,\d{3})+|\d+)\.\d{2})$/))){prefix=m[1].trim();raw=m[2];}
+    if(m){
+      raw=raw.replace(/,/g,"");
+      if(currency&&!raw.includes(".")){const cents=(lines[i+1]||"").trim().match(/^(\d{2})$/);if(cents){raw+="."+cents[1];i++;}else raw+=".00";}
+      addPrice(prefix,raw,i+1);continue;
+    }
+    // OCR may replace decimal punctuation/digits with raised glyphs or marks
+    // (for example R29°°, R29**, R29'). Keep these prices blank for human review.
+    const uncertain=line.match(/^(.*?)\s+R\s*(\d[\d,]*)(?:[.,]?[\d*°ºOoIl|!\-]{0,6})\s*[*°º~^?'’\"`]+\s*$/i)||line.match(/^R\s*(\d[\d,]*)(?:[.,]?[\d*°ºOoIl|!\-]{0,6})\s*[*°º~^?'’\"`]+\s*$/i);
+    if(uncertain){
+      const prefix=uncertain[2]!==undefined?(uncertain[1]||""):"";const name=cleanName(nameLines.concat(prefix?[prefix]:[]));nameLines=[];
+      entries.push({name,price:"",error:name?"Price is unclear in the scanned text. Check the photo or enter the price manually; no digits were guessed.":"Price is unclear and no product name was found. Check this line manually.",lineIndex:i+1});continue;
+    }
+    const suspicious=/^(?:.*\s)?(?:R\s*)?(?:\d[\d,.]*|[+-]?(?:\d+(?:\.\d*)?|\.\d+)[eE][+-]?\d+|0[xX][0-9a-fA-F]+)\s*$/i.test(line);
+    if(suspicious){flushUnparsed();unparsed.push(line);continue;}
+    nameLines.push(line);
+  }
+  flushUnparsed();
+  return{entries,unparsed,headers};
+}
+/* PARSER_END */
+let sourceDataUrl=null, scanDataUrl=null, cropRect={x:0,y:0,w:1,h:1}, draftRect={x:0,y:0,w:1,h:1}, imageRevision=0, scanRevision=0, activeScanRevision=null, dragState=null;
+let items=[],storageReady=true,savedRawValue=null,storageProblem='';
+try{const raw=previewStore.getItem('snaplist_phone_preview_20261223_items');savedRawValue=raw;if(raw===null)items=[];else{const parsed=JSON.parse(raw);if(!Array.isArray(parsed)||parsed.some(it=>!it||typeof it!=='object'||typeof it.name!=='string'||!['number','string'].includes(typeof it.price)||String(it.price).trim()===''||!Number.isFinite(Number(it.price))||Number(it.price)<0)){storageReady=false;storageProblem='The saved shopping list is not in a readable list format.';}else items=parsed;}}catch(_){storageReady=false;storageProblem='This browser could not read the saved shopping list.';}
+const picker=document.getElementById('picker'),preview=document.getElementById('preview'),statusEl=document.getElementById('status'),cropPanel=document.getElementById('cropPanel'),sourceCanvas=document.getElementById('sourceCanvas'),cropStage=document.getElementById('cropStage'),cropBox=document.getElementById('cropBox'),scanBtn=document.getElementById('scanBtn'),cropBtn=document.getElementById('cropBtn'),storageNotice=document.getElementById('storageNotice'),resolveStorageBtn=document.getElementById('resolveStorageBtn'),addBtn=document.getElementById('addBtn'),copyBtn=document.getElementById('copyBtn');
+const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
+function fitCropStage(){
+  if(!sourceCanvas.width||!sourceCanvas.height)return;
+  const styles=window.getComputedStyle?window.getComputedStyle(cropPanel):null;
+  const horizontalPadding=styles?(parseFloat(styles.paddingLeft)||0)+(parseFloat(styles.paddingRight)||0):28;
+  const maxWidth=Math.max(1,cropPanel.clientWidth-horizontalPadding);
+  const maxHeight=Math.max(1,Math.min(window.innerHeight*.55,window.innerHeight-96));
+  const scale=Math.min(maxWidth/sourceCanvas.width,maxHeight/sourceCanvas.height);
+  const width=Math.max(1,sourceCanvas.width*scale);
+  const height=Math.max(1,sourceCanvas.height*scale);
+  cropStage.style.width=width+'px';cropStage.style.height=height+'px';
+}
+window.addEventListener('resize',()=>{if(sourceCanvas.width)fitCropStage();});
+function setStatus(text){statusEl.textContent=text;}
+const ocrText=document.getElementById('ocrText'),reviewRoot=document.getElementById('review'),parseStatus=document.getElementById('parseStatus'),unparsed=document.getElementById('unparsed');
+ocrText.addEventListener('input',()=>invalidatePendingOCR('Your edited scan text was kept. The pending OCR result will be ignored. Tap Scan again if you want a fresh scan.'));
+function clearScanReview(){ocrText.value='';reviewRoot.replaceChildren();parseStatus.textContent='';unparsed.textContent='';}
+function invalidatePendingOCR(message){if(activeScanRevision===null)return false;scanRevision++;activeScanRevision=null;scanBtn.disabled=!scanDataUrl||!cropPanel.hidden;setStatus(message);return true;}
+function updateStorageControls(){storageNotice.hidden=storageReady;document.getElementById('listTable').hidden=!storageReady;document.getElementById('total').hidden=!storageReady;storageNotice.textContent=storageReady?'':storageProblem+' The original stored value has not been changed. List changes are paused so they cannot overwrite it. To discard it deliberately, choose “Replace unreadable saved list with an empty list” below.';resolveStorageBtn.hidden=storageReady;addBtn.disabled=!storageReady;copyBtn.disabled=!storageReady;document.getElementById('name').disabled=!storageReady;document.getElementById('price').disabled=!storageReady;reviewRoot.querySelectorAll('button').forEach(button=>{if(button.textContent==='Add this item')button.disabled=!storageReady;});reviewRoot.querySelectorAll('input').forEach(input=>{input.disabled=!storageReady;});}
+function saveItems(nextItems){if(!storageReady){setStatus('List editing is paused because the saved list could not be read safely.');return false;}try{previewStore.setItem('snaplist_phone_preview_20261223_items',JSON.stringify(nextItems));items=nextItems;render();return true;}catch(_){storageReady=false;storageProblem='This browser could not save the shopping list.';updateStorageControls();setStatus(storageProblem+' No change was applied.');return false;}}
+function moneyValue(raw){if(typeof raw!=='string')return null;let s=raw.trim().replace(/^R\s*/i,'').trim();if(/^(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?$/.test(s))s=s.replace(/,/g,'');else if(/^\d+(?:,\d{1,2})?$/.test(s))s=s.replace(',','.');else return null;const n=Number(s);return Number.isFinite(n)&&n>=0&&n<=1000000?n:null;}
+function fieldFor(labelText,value){const wrap=document.createElement('label');wrap.textContent=labelText;const input=document.createElement('input');input.value=value;input.autocomplete='off';input.disabled=!storageReady;if(labelText==='Price (R)')input.inputMode='decimal';wrap.appendChild(input);return {wrap,input};}
+function showParseStatus(text,isError=false){parseStatus.textContent=text;parseStatus.style.color=isError?'#8a4b00':'';}
+function createPriceMagnifier(index){
+  const panel=document.createElement('section');panel.className='price-magnifier';
+  const heading=document.createElement('strong');heading.textContent='Check the selected photo';panel.appendChild(heading);
+  const note=document.createElement('p');note.className='magnifier-help';note.textContent=scanDataUrl?'This is the exact photo crop used for the scan. Zoom and move the view to inspect the printed price; enter what you can verify.':'No photo is available. Scan a photo first, or check the source image yourself.';panel.appendChild(note);
+  if(!scanDataUrl)return panel;
+  const viewport=document.createElement('div');viewport.className='magnifier-window';viewport.setAttribute('role','img');viewport.setAttribute('aria-label','Magnified view of the selected image used for scanning');
+  const image=document.createElement('img');image.src=scanDataUrl;image.alt='Selected image crop used for OCR';viewport.appendChild(image);panel.appendChild(viewport);
+  const controls=document.createElement('div');controls.className='magnifier-controls';
+  const makeRange=(labelText,min,max,step,value)=>{const label=document.createElement('label');label.textContent=labelText;const input=document.createElement('input');input.type='range';input.min=String(min);input.max=String(max);input.step=String(step);input.value=String(value);input.setAttribute('aria-label',labelText+' for item '+(index+1));label.appendChild(input);controls.appendChild(label);return input;};
+  const zoom=makeRange('Zoom',1,5,.25,1.5),horizontal=makeRange('Move left/right',0,100,1,50),vertical=makeRange('Move up/down',0,100,1,50);
+  const update=()=>{image.style.transform='scale('+zoom.value+')';image.style.transformOrigin=horizontal.value+'% '+vertical.value+'%';};
+  [zoom,horizontal,vertical].forEach(input=>input.addEventListener('input',update));update();panel.appendChild(controls);return panel;
+}
+function renderReview(entries){reviewRoot.replaceChildren();entries.forEach((entry,index)=>{const card=document.createElement('div');card.className='review-entry'+(entry.error?' uncertain':'');const title=document.createElement('strong');title.textContent='Item '+(index+1)+' — review before adding';card.appendChild(title);card.appendChild(createPriceMagnifier(index));const name=fieldFor('Name',entry.name),price=fieldFor('Price (R)',entry.price);card.append(name.wrap,price.wrap);const error=document.createElement('p');error.className='review-error';error.setAttribute('role','status');error.textContent=entry.error||'';error.hidden=!entry.error;card.appendChild(error);const actions=document.createElement('div');actions.className='row review-actions';const add=document.createElement('button');add.type='button';add.textContent='Add this item';add.disabled=!storageReady;const discard=document.createElement('button');discard.type='button';discard.className='secondary';discard.textContent='Discard';add.addEventListener('click',()=>{if(!storageReady){setStatus('List editing is paused because the saved list could not be read safely.');return;}const itemName=name.input.value.trim(),priceValue=moneyValue(price.input.value);if(!itemName||priceValue===null){error.textContent=!itemName?'Enter a product name first.':'Enter a valid price (up to R1,000,000.00); unclear prices stay blank.';error.hidden=false;card.classList.add('uncertain');return;}if(!saveItems(items.concat({name:itemName,price:priceValue})))return;card.remove();if(!reviewRoot.children.length)showParseStatus('All review entries handled. Nothing else is pending.');});discard.addEventListener('click',()=>{card.remove();if(!reviewRoot.children.length)showParseStatus('Pending review cleared.');});actions.append(add,discard);card.appendChild(actions);reviewRoot.appendChild(card);});}
+function parseOcrText(){const raw=ocrText.value;if(!raw.trim()){showParseStatus('Enter or scan some text first.',true);return;}if(reviewRoot.children.length){showParseStatus('Handle the pending review entries before parsing again, or discard them.',true);return;}const result=parseText(raw);renderReview(result.entries);const notes=[];if(result.unparsed.length)notes.push('Unparsed lines (check manually): '+result.unparsed.join(' | '));if(result.headers.length)notes.push('Skipped headings: '+result.headers.join(' | '));unparsed.textContent=notes.join(' ');const ready=result.entries.filter(e=>e.name&&e.price&&!e.error).length,needs=result.entries.length-ready;if(result.entries.length)showParseStatus(ready+' item'+(ready===1?'':'s')+' ready to review'+(needs?'; '+needs+' need correction':'')+'. Nothing has been added.',needs>0);else showParseStatus('No clear product-price patterns found. Edit the text or add an item manually; nothing was added.',true);}
+
+function syncCropUI(){
+  cropBox.style.left=(draftRect.x*100)+'%';cropBox.style.top=(draftRect.y*100)+'%';cropBox.style.width=(draftRect.w*100)+'%';cropBox.style.height=(draftRect.h*100)+'%';
+  const positions={nw:[0,0],n:[50,0],ne:[100,0],e:[100,50],se:[100,100],s:[50,100],sw:[0,100],w:[0,50]};
+  cropBox.querySelectorAll('.crop-handle').forEach(b=>{const p=positions[b.dataset.handle];b.style.left=p[0]+'%';b.style.top=p[1]+'%';});
+  document.getElementById('cropX').value=Math.round(draftRect.x*100);document.getElementById('cropY').value=Math.round(draftRect.y*100);document.getElementById('cropW').value=Math.round(draftRect.w*100);document.getElementById('cropH').value=Math.round(draftRect.h*100);
+}
+function setCropDraft(next){
+  const min=.05;let w=clamp(next.w,min,1),h=clamp(next.h,min,1),x=clamp(next.x,0,1-w),y=clamp(next.y,0,1-h);
+  draftRect={x,y,w,h};syncCropUI();
+}
+function openCrop(){
+  if(!sourceDataUrl)return;
+  scanRevision++;activeScanRevision=null; // Invalidate any OCR already in flight before editing starts.
+  draftRect={...cropRect};cropPanel.hidden=false;preview.style.display='none';scanBtn.disabled=true;cropBtn.disabled=true;fitCropStage();syncCropUI();setStatus('Crop the photo, then apply or cancel. Scanning is paused while you adjust it.');
+  requestAnimationFrame(()=>{if(cropPanel.hidden)return;const first=cropBox.querySelector('.crop-handle');if(first)first.focus({preventScroll:true});});
+}
+function finishCropEditor(){cropPanel.hidden=true;cropBtn.disabled=!sourceDataUrl;scanBtn.disabled=!scanDataUrl;preview.src=scanDataUrl||'';preview.style.display=scanDataUrl?'block':'none';}
+function cancelCrop(){finishCropEditor();setStatus(scanDataUrl?'Crop changes cancelled. The previous photo selection is ready to scan.':'Crop cancelled. Using the full photo; ready to scan.');}
+function applyCrop(){
+  if(!sourceCanvas.width||!sourceCanvas.height)return;
+  scanRevision++;activeScanRevision=null; // Applying a new OCR image invalidates prior work as well.
+  const sx=Math.round(draftRect.x*sourceCanvas.width),sy=Math.round(draftRect.y*sourceCanvas.height),sw=Math.max(1,Math.round(draftRect.w*sourceCanvas.width)),sh=Math.max(1,Math.round(draftRect.h*sourceCanvas.height));
+  const out=document.createElement('canvas');out.width=Math.min(sw,1800);out.height=Math.max(1,Math.round(sh*(out.width/sw)));
+  try{const ctx=out.getContext('2d');if(!ctx)throw new Error('Canvas is unavailable.');ctx.drawImage(sourceCanvas,sx,sy,Math.min(sw,sourceCanvas.width-sx),Math.min(sh,sourceCanvas.height-sy),0,0,out.width,out.height);scanDataUrl=out.toDataURL('image/jpeg',.9);cropRect={...draftRect};clearScanReview();document.getElementById('name').value='';document.getElementById('price').value='';finishCropEditor();setStatus(`Crop ready: ${out.width} × ${out.height}. Previous scan text, review entries and extracted fields were cleared. Tap Scan when ready.`);}
+  catch(err){setStatus('Could not apply that crop. Try resetting the crop or choosing a smaller image.');}
+}
+function render(){
+  const tbody=document.getElementById('list');tbody.replaceChildren();let total=0;updateStorageControls();
+  items.forEach((it,i)=>{total+=parseFloat(it.price)||0;const tr=document.createElement('tr');const nameCell=document.createElement('td');nameCell.textContent=it.name;const priceCell=document.createElement('td');priceCell.textContent='R'+(parseFloat(it.price)||0).toFixed(2);const actionCell=document.createElement('td');const del=document.createElement('button');del.className='secondary';del.type='button';del.textContent='Remove';del.disabled=!storageReady;del.setAttribute('aria-label','Remove '+it.name);del.addEventListener('click',()=>delItem(i));actionCell.appendChild(del);tr.append(nameCell,priceCell,actionCell);tbody.appendChild(tr);});
+  document.getElementById('total').textContent='Total: R'+total.toFixed(2);
+}
+window.delItem=i=>{if(!storageReady||!Number.isInteger(i)||i<0||i>=items.length)return;saveItems(items.filter((_,index)=>index!==i));};
+function loadFile(file){
+  if(!file)return;
+  const rev=++imageRevision;scanRevision++;activeScanRevision=null;sourceDataUrl=null;scanDataUrl=null;cropRect={x:0,y:0,w:1,h:1};cropPanel.hidden=true;preview.style.display='none';scanBtn.disabled=true;cropBtn.disabled=true;clearScanReview();document.getElementById('name').value='';document.getElementById('price').value='';
+  if(!file.type.startsWith('image/')){picker.value='';setStatus('Please choose an image file.');return;}
+  if(file.size>24*1024*1024){picker.value='';setStatus('That photo is too large to open here (over 24 MB). Choose a smaller image.');return;}
+  setStatus('Opening photo on this device…');const objectUrl=URL.createObjectURL(file),img=new Image();
+  img.onload=()=>{URL.revokeObjectURL(objectUrl);if(rev!==imageRevision)return;
+    try{if(!img.naturalWidth||!img.naturalHeight)throw new Error('Image dimensions unavailable.');if(img.naturalWidth*img.naturalHeight>24000000)throw new Error('This photo has too many pixels to safely process. Choose a smaller copy.');
+      const scale=Math.min(1,1800/Math.max(img.naturalWidth,img.naturalHeight),Math.sqrt(18000000/(img.naturalWidth*img.naturalHeight)));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.naturalWidth*scale));c.height=Math.max(1,Math.round(img.naturalHeight*scale));const ctx=c.getContext('2d');if(!ctx)throw new Error('Canvas is unavailable.');ctx.drawImage(img,0,0,c.width,c.height);sourceDataUrl=c.toDataURL('image/jpeg',.88);sourceCanvas.width=c.width;sourceCanvas.height=c.height;const sourceCtx=sourceCanvas.getContext('2d');if(!sourceCtx)throw new Error('Canvas is unavailable.');sourceCtx.drawImage(c,0,0);fitCropStage();scanDataUrl=sourceDataUrl;preview.src=sourceDataUrl;cropBtn.disabled=false;scanBtn.disabled=false;picker.value='';openCrop();
+    }catch(err){sourceDataUrl=null;scanDataUrl=null;picker.value='';setStatus('Could not prepare this photo: '+err.message+' Choose a smaller JPG or PNG and try again.');}
+  };
+  img.onerror=()=>{URL.revokeObjectURL(objectUrl);if(rev!==imageRevision)return;picker.value='';setStatus('This photo could not be opened. Try another JPG or PNG.');};img.src=objectUrl;
+}
+picker.addEventListener('change',e=>loadFile(e.target.files&&e.target.files[0]));
+document.getElementById('cropBtn').addEventListener('click',openCrop);
+document.getElementById('resetCropBtn').addEventListener('click',()=>{draftRect={x:0,y:0,w:1,h:1};syncCropUI();});
+document.getElementById('applyCropBtn').addEventListener('click',applyCrop);
+document.getElementById('cancelCropBtn').addEventListener('click',cancelCrop);
+for(const id of ['cropX','cropY','cropW','cropH'])document.getElementById(id).addEventListener('input',()=>{const x=Number(document.getElementById('cropX').value)/100,y=Number(document.getElementById('cropY').value)/100,w=Number(document.getElementById('cropW').value)/100,h=Number(document.getElementById('cropH').value)/100;setCropDraft({x,y,w:Math.min(w,1-x),h:Math.min(h,1-y)});});
+function handlePointerDown(e){if(cropPanel.hidden)return;e.preventDefault();const handle=e.target.closest('.crop-handle'),kind=handle?handle.dataset.handle:'move',r=cropStage.getBoundingClientRect();dragState={kind,pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,rect:{...draftRect},width:r.width,height:r.height};(handle||cropBox).setPointerCapture(e.pointerId);}
+function handlePointerMove(e){if(!dragState||e.pointerId!==dragState.pointerId)return;const dx=(e.clientX-dragState.startX)/Math.max(1,dragState.width),dy=(e.clientY-dragState.startY)/Math.max(1,dragState.height),r=dragState.rect,k=dragState.kind;let x=r.x,y=r.y,w=r.w,h=r.h;
+  if(k==='move'){x=clamp(r.x+dx,0,1-r.w);y=clamp(r.y+dy,0,1-r.h);}else{if(k.includes('w')){const right=r.x+r.w;x=clamp(r.x+dx,0,right-.05);w=right-x;}if(k.includes('e'))w=clamp(r.w+dx,.05,1-r.x);if(k.includes('n')){const bottom=r.y+r.h;y=clamp(r.y+dy,0,bottom-.05);h=bottom-y;}if(k.includes('s'))h=clamp(r.h+dy,.05,1-r.y);}
+  setCropDraft({x,y,w,h});
+}
+function handlePointerUp(e){if(dragState&&e.pointerId===dragState.pointerId)dragState=null;}
+cropBox.addEventListener('pointerdown',handlePointerDown);cropBox.addEventListener('pointermove',handlePointerMove);cropBox.addEventListener('pointerup',handlePointerUp);cropBox.addEventListener('pointercancel',handlePointerUp);
+for(const b of cropBox.querySelectorAll('.crop-handle'))b.addEventListener('keydown',e=>{const step=e.shiftKey?.05:.01;if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();const h=b.dataset.handle;let {x,y,w,h:height}=draftRect;if(h.includes('w')){const right=x+w;x=clamp(x+(e.key==='ArrowLeft'?-step:e.key==='ArrowRight'?step:0),0,right-.05);w=right-x;}if(h.includes('e'))w=clamp(w+(e.key==='ArrowRight'?step:e.key==='ArrowLeft'?-step:0),.05,1-x);if(h.includes('n')){const bottom=y+height;y=clamp(y+(e.key==='ArrowUp'?-step:e.key==='ArrowDown'?step:0),0,bottom-.05);height=bottom-y;}if(h.includes('s'))height=clamp(height+(e.key==='ArrowDown'?step:e.key==='ArrowUp'?-step:0),.05,1-y);setCropDraft({x,y,w,h:height});});
+
+document.getElementById('clearBtn').addEventListener('click',()=>{imageRevision++;scanRevision++;activeScanRevision=null;picker.value='';sourceDataUrl=null;scanDataUrl=null;cropRect={x:0,y:0,w:1,h:1};cropPanel.hidden=true;preview.removeAttribute('src');preview.style.display='none';scanBtn.disabled=true;cropBtn.disabled=true;clearScanReview();document.getElementById('name').value='';document.getElementById('price').value='';setStatus('Image, OCR text and extracted fields cleared. Your saved list is unchanged.');});
+scanBtn.addEventListener('click',async()=>{if(!scanDataUrl||!cropPanel.hidden){setStatus('Apply or cancel the crop before scanning.');return;}if(!window.Tesseract||typeof Tesseract.recognize!=='function'){clearScanReview();document.getElementById('name').value='';document.getElementById('price').value='';setStatus('Text reading is unavailable right now. Check your connection and try again.');return;}const rev=++scanRevision,source=scanDataUrl;activeScanRevision=rev;clearScanReview();document.getElementById('name').value='';document.getElementById('price').value='';scanBtn.disabled=true;setStatus('Reading text on this device… this takes 5–15 sec on a phone. Keep this tab open.');try{const {data:{text=''}}=await Tesseract.recognize(source,'eng');if(rev!==scanRevision||activeScanRevision!==rev||!cropPanel.hidden)return;ocrText.value=String(text);setStatus(ocrText.value.trim()?'Scan complete. Check or edit the text below, then choose Review text for items. Nothing was added.':'No readable text found. Try a clearer, straighter photo in good light.');}catch(err){if(rev===scanRevision&&activeScanRevision===rev&&cropPanel.hidden)setStatus('OCR failed: '+(err&&err.message||'unknown error')+' Try a clearer, straight photo in good light.');}finally{if(activeScanRevision===rev){activeScanRevision=null;scanBtn.disabled=!scanDataUrl||!cropPanel.hidden;}}});
+document.getElementById('parseBtn').addEventListener('click',parseOcrText);
+document.getElementById('clearOcrBtn').addEventListener('click',()=>{const pending=activeScanRevision!==null;invalidatePendingOCR('');clearScanReview();setStatus(pending?'Scan text cleared. The pending OCR result will be ignored; your saved list is unchanged.':'Scan text and pending OCR review cleared. Your shopping list is unchanged.');});
+document.getElementById('addBtn').addEventListener('click',()=>{const name=document.getElementById('name').value.trim(),price=moneyValue(document.getElementById('price').value);if(!name){setStatus('Add a name first.');return;}if(price===null){setStatus('Enter a valid price up to R1,000,000.00. Nothing was added.');return;}if(!saveItems(items.concat({name,price})))return;document.getElementById('name').value='';document.getElementById('price').value='';setStatus('Item added to the list.');});
+document.getElementById('copyBtn').addEventListener('click',()=>{if(!storageReady){setStatus('List copying is paused because the saved list could not be read safely.');return;}const txt=items.map(i=>`${i.name} - R${(parseFloat(i.price)||0).toFixed(2)}`).join('\n');if(!navigator.clipboard){setStatus('Copying is not available in this browser.');return;}navigator.clipboard.writeText(txt||'Empty list').then(()=>alert('Copied!')).catch(()=>setStatus('Could not copy. You can select the list text instead.'));});
+resolveStorageBtn.addEventListener('click',()=>{if(storageReady)return;if(!confirm('The saved shopping list could not be read. Replacing it with an empty list discards the saved value. Continue only if you want to discard it.'))return;try{previewStore.setItem('snaplist_phone_preview_20261223_items','[]');savedRawValue='[]';items=[];storageReady=true;storageProblem='';render();setStatus('Saved list replaced with an empty list.');}catch(_){storageProblem='This browser could not save the replacement list.';updateStorageControls();setStatus(storageProblem+' The list remains locked.');}});
+render();
+</script>
+</body>
+</html>
